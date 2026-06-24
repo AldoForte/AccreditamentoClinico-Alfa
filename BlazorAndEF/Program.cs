@@ -1,10 +1,22 @@
 using BlazorAndEF.Components;
+using BlazorAndEF.Domain.Interfaces;
+using BlazorAndEF.Infrastructure.Persistence;
+using BlazorAndEF.Infrastructure.Repositories;
+using Microsoft.EntityFrameworkCore;
+
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
+
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseSqlite("Data Source=accreditamento.db"));
+
+builder.Services.AddScoped<IRequirementRepository, RequirementRepository>();
+builder.Services.AddScoped<ISectionRepository, SectionRepository>();
+
 
 var app = builder.Build();
 

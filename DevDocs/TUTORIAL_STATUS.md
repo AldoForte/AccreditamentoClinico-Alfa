@@ -9,19 +9,19 @@ seguendo Clean Architecture, SOLID e DRY.
 ## Struttura creata
 ```
 Domain/
-  Entities/        ← entity del dominio
-  Interfaces/      ← contratti repository (da fare)
+  Entities/        ✅ completato (rinominate in inglese)
+  Interfaces/      ✅ completato (IRepository<T>, IRequirementRepository, ISectionRepository)
 Application/
-  Services/        ← logica business (da fare)
-  DTOs/            ← oggetti trasferimento dati (da fare)
+  Services/        ← da fare
+  DTOs/            ← da fare
 Infrastructure/
-  Persistence/     ← DbContext (da fare)
-  Repositories/    ← implementazioni repository (da fare)
+  Persistence/     ✅ completato (AppDbContext, Migration InitialCreate, DB creato)
+  Repositories/    ✅ completato (Repository<T>, RequirementRepository, SectionRepository)
 ```
 
 ---
 
-## Pacchetti da installare (non ancora eseguito)
+## Pacchetti installati ✅
 ```bash
 dotnet add BlazorAndEF/BlazorAndEF.csproj package Microsoft.EntityFrameworkCore.Sqlite
 dotnet add BlazorAndEF/BlazorAndEF.csproj package Microsoft.EntityFrameworkCore.Design
@@ -30,62 +30,62 @@ dotnet tool install --global dotnet-ef
 
 ---
 
-## Entity — stato
+## Entity — stato ✅ TUTTE COMPLETE
 
 ### AuditableEntity.cs ✅
-```csharp
-public abstract class AuditableEntity
-{
-    public DateTime CreatoIl { get; set; }
-    public int CreatoDaId { get; set; }
-    public DateTime? ModificatoIl { get; set; }
-    public int? ModificatoDaId { get; set; }
-    public DateTime? EliminatoIl { get; set; }
-    public int? EliminatoDaId { get; set; }
-}
-```
+Classe base astratta con campi audit: CreatoIl, CreatoDaId, ModificatoIl, ModificatoDaId, EliminatoIl, EliminatoDaId.
 
 ### Sezione.cs ✅
-```csharp
-public class Sezione : AuditableEntity
-{
-    public int SezioneId { get; set; }
-    public Guid SezioneGuid { get; set; }
-    public string Codice { get; set; } = string.Empty;
-    public string Titolo { get; set; } = string.Empty;
-    public int? SezioneParenteId { get; set; }
-    public Sezione? SezioneParente { get; set; }
-    public List<Sezione> SottoSezioni { get; set; } = [];
-}
-```
+Gerarchia auto-referenziale: SezioneParenteId (nullable) + SottoSezioni.
 
-### Attivita.cs ⚠️ in corso di correzione
-```csharp
-public class Attivita : AuditableEntity
-{
-    public int AttivitaId { get; set; }
-    public string Descrizione { get; set; } = string.Empty;
-    public DateTime Data { get; set; }
-    public int? PrioritaId { get; set; }
-    public Priorita? Priorita { get; set; }
-    public int RequisitoId { get; set; }
-    public Requisito Requisito { get; set; } = null!;
-}
-```
+### Requisito.cs ✅
+- Codice (string)
+- Testo (string) — testo completo del requisito
+- Autovalutazione (int?) — null=non valutato, 0=NO, 1=SI
+- Verifica (int?) — stessa logica
+- DataScadenza (DateOnly)
+- Annotazioni (string)
+- PrioritaId (int?) — facoltativa
+- RequisitoStatoId (int?) — facoltativo
+- List<Documento> Documenti — uno-a-molti (FK su Documento)
+- List<Attivita> Attivita
+- List<RisorsaUmana> RisorseUmane — molti-a-molti (owners del requisito)
 
-### Requisito.cs ❌ da correggere
-- Aggiungere navigation property `Sezione`
-- `DataScadenza` da `DateTime` a `DateOnly`
-- `Annotazioni` aggiungere `= string.Empty`
-- `List<Attivita>` aggiungere `= []`
-- Decidere se `Priorita` è facoltativa o obbligatoria
-- Valutare `Autovalutazione` e `Verifica` come enum
-- Valutare `Owners` e `Documenti` come collection
+### Attivita.cs ✅
+Collegata a Requisito (obbligatorio) e Priorita (facoltativa).
 
-### Priorita.cs ❌ aggiungere `= string.Empty` su Nome
-### Ruolo.cs ❌ aggiungere `= string.Empty` su Nome
-### RisorsaUmana.cs ❌ navigation property Ruolo + string.Empty
-### Documento.cs ❌ non ancora revisionata
+### Priorita.cs ✅
+PrioritaId, Livello (int), Nome (string).
+
+### RequisitoStato.cs ✅
+Lookup table per lo stato del requisito (es. Aperto, Chiuso, In revisione).
+
+### Documento.cs ✅
+- ValidoDal / ValidoAl → DateOnly (date di dominio)
+- TipoDocumentoId → FK obbligatoria
+- RequisitoId → FK obbligatoria (ogni documento appartiene a un requisito)
+
+### TipoDocumento.cs ✅
+Lookup table per la tipologia di documento.
+
+### RisorsaUmana.cs ✅
+Persona nell'organizzazione. Ha RuoloId (ruolo organizzativo), Email, Attivo (bool).
+
+### Ruolo.cs ✅
+Ruolo organizzativo (es. Medico, Infermiere). NON è il ruolo di sistema.
+
+### RuoloSistema.cs ✅
+Ruolo di sistema (es. Admin, Editor, ReadOnly). Controlla i permessi nell'applicazione.
+Ha campo Descrizione oltre a Nome.
+
+### Login.cs ✅
+- Username, Email, HashedPassword, PasswordSalt
+- RuoloSistemaId → FK obbligatoria (permessi)
+- RisorsaUmanaId → FK obbligatoria (collegato alla persona)
+- Estende AuditableEntity
+
+### Azienda.cs ✅
+RagioneSociale. Da espandere in futuro (Partita IVA, indirizzo, ecc.).
 
 ---
 
@@ -95,21 +95,28 @@ public class Attivita : AuditableEntity
 |---|---|
 | Database | SQLite (dev), intercambiabile |
 | Date di sistema (audit) | `DateTime` UTC |
-| Date di dominio (scadenze) | `DateOnly` |
+| Date di dominio (scadenze, validità) | `DateOnly` |
 | Soft delete | `EliminatoIl == null` → attivo |
 | FK obbligatoria | `int` + `= null!` |
 | FK facoltativa | `int?` + `?` |
-| Presentazione date | salva UTC, mostra ora italiana |
+| Autovalutazione / Verifica | `int?` — null=non valorizzato, 0=NO, 1=SI |
+| Owners di un Requisito | `List<RisorsaUmana>` molti-a-molti |
+| Documenti di un Requisito | `List<Documento>` uno-a-molti (FK su Documento) |
+| Ruolo organizzativo | `Ruolo` in `RisorsaUmana` |
+| Ruolo di sistema (permessi) | `RuoloSistema` in `Login` (entity, non enum) |
+| Autenticazione | Login custom (no ASP.NET Core Identity per ora) |
 
 ---
 
 ## Prossimi passi
 
-- [ ] Correggere entity rimanenti (Requisito, Priorita, Ruolo, RisorsaUmana, Documento)
-- [ ] Creare interfacce in `Domain/Interfaces/`
-- [ ] **Passo 3** — `AppDbContext` in `Infrastructure/Persistence/`
-- [ ] **Passo 4** — Repository in `Infrastructure/Repositories/`
-- [ ] **Passo 5** — Services in `Application/Services/`
-- [ ] **Passo 6** — Registrazione DI in `Program.cs`
-- [ ] **Passo 7** — Prima Migration e creazione database
-- [ ] **Passo 8** — Usare tutto in un componente Blazor
+- [x] Creare `Domain/Interfaces/IRepository.cs` — interfaccia generica CRUD
+- [x] Creare interfacce specifiche: `IRequirementRepository`, `ISectionRepository`
+- [x] `AppDbContext` in `Infrastructure/Persistence/`
+- [x] Repository: `Repository<T>`, `RequirementRepository`, `SectionRepository`
+- [x] Registrazione DI in `Program.cs` (DbContext + Scoped repositories)
+- [x] Migration `InitialCreate` — DB SQLite `accreditamento.db` creato
+- [ ] **PASSO CORRENTE** — Primo componente Blazor che usa `IRequirementRepository`
+- [ ] **Futuro** — Services in `Application/Services/`
+- [ ] **Futuro** — Autenticazione: hashing password (BCrypt), cookie auth, pagina login
+- [ ] **Futuro** — Autenticazione: hashing password (BCrypt), cookie auth, pagina login
